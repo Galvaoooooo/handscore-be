@@ -29,6 +29,8 @@ jobs:
         run: pip install requests beautifulsoup4
 
       - name: Lancer le scraper
+        id: scraper
+        continue-on-error: true   # on publie quand même les divisions qui ont marché
         run: python scraper.py
 
       - name: Committer le JSON généré si changé
@@ -37,8 +39,15 @@ jobs:
           commit_message: "chore: refresh scraped data"
           file_pattern: "data/*.json"
 
+      - name: Signaler les divisions en échec
+        if: steps.scraper.outcome == 'failure'
+        run: |
+          echo "::error::Au moins une division n'a pas pu être récupérée (voir l'étape 'Lancer le scraper')."
+          exit 1
+
   deploy-pages:
     needs: scrape
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
