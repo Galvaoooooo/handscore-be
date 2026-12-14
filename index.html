@@ -117,8 +117,10 @@ async function loadDivision(key){
   return res.json();
 }
 
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
 function fullDate(d){
-  const p = d.split('.');
+  const p = (d || '').split(/[./]/);
   if (p.length < 3) return d;
   const yy = p[2].length === 2 ? '20'+p[2] : p[2];
   return `${p[0]}.${p[1]}.${yy}`;
@@ -163,18 +165,19 @@ function renderMatches(){
   if (gd.length === 0){ list.innerHTML = '<div class="empty">Pas de match pour cette journée.</div>'; badge.innerHTML=''; return; }
   badge.innerHTML = gd.some(m => m[6] === 'LIVE') ? '<div class="live-pill"><span class="dot"></span>En direct</div>' : '';
 
-  list.innerHTML = gd.map(([h,a,hs,as_,date,time,status]) => {
+  list.innerHTML = gd.map(([h,a,hs,as_,date,time,status,note]) => {
     const th = team(h), ta = team(a);
     const homeWin = status==='FT' && hs > as_, awayWin = status==='FT' && as_ > hs;
+    const noteTag = note ? ` · ${esc(note)}` : '';
     let rightCol;
-    if (status === 'FT') rightCol = `<span class="score ${homeWin?'win':'lose'}">${hs}</span><span class="score ${awayWin?'win':'lose'}">${as_}</span><span class="mini-date">${fullDate(date)}</span>`;
+    if (status === 'FT') rightCol = `<span class="score ${homeWin?'win':'lose'}">${hs}</span><span class="score ${awayWin?'win':'lose'}">${as_}</span><span class="mini-date">${fullDate(date)}${noteTag}</span>`;
     else if (status === 'LIVE') rightCol = `<span class="live-tag"><span class="dot"></span>LIVE</span><span class="mini-date">${time}</span>`;
     else if (status === 'CANC') rightCol = `<span class="canc">Annulé</span>`;
     else rightCol = `<span class="kickoff">${time||''}</span><span class="mini-date">${fullDate(date)}</span>`;
     return `<div class="match"><div class="match-row">
       <div class="teams">
-        <div class="team ${status==='FT'?(homeWin?'winner':'loser'):''}"><span class="crest" style="background:${th.c}">${h}</span><span class="name">${th.n}</span></div>
-        <div class="team ${status==='FT'?(awayWin?'winner':'loser'):''}"><span class="crest" style="background:${ta.c}">${a}</span><span class="name">${ta.n}</span></div>
+        <div class="team ${status==='FT'?(homeWin?'winner':'loser'):''}"><span class="crest" style="background:${th.c}">${esc(h)}</span><span class="name">${esc(th.n)}</span></div>
+        <div class="team ${status==='FT'?(awayWin?'winner':'loser'):''}"><span class="crest" style="background:${ta.c}">${esc(a)}</span><span class="name">${esc(ta.n)}</span></div>
       </div>
       <div class="right-col">${rightCol}</div>
     </div></div>`;
@@ -190,7 +193,7 @@ function renderStandings(){
     const t = team(code);
     const gd = gs - ga;
     return `<tr class="${i<qz?'qualzone':''}">
-      <td class="club"><span class="pos">${i+1}</span><span class="crest" style="background:${t.c}">${code}</span><span class="fullname">${t.n}</span></td>
+      <td class="club"><span class="pos">${i+1}</span><span class="crest" style="background:${t.c}">${esc(code)}</span><span class="fullname">${esc(t.n)}</span></td>
       <td>${mj}</td><td>${v}</td><td>${n}</td><td>${d}</td><td>${gs}</td><td>${ga}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${pts}</td>
     </tr>`;
   }).join('');
