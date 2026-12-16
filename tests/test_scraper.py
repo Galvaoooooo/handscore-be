@@ -100,3 +100,30 @@ def test_sigles_uniques_et_lisibles(monkeypatch):
     assert by_name["Eynatten-Raeren 2"] == "EYR2"
     assert by_name["Entente du Centre"] == "EDC"
     assert all(len(c) <= 5 for c in codes)
+
+
+# --- liste des clubs (club favori) ------------------------------------------------
+
+def test_club_of():
+    assert scraper.club_of("Eynatten-Raeren 2", {}) == "Eynatten-Raeren"
+    assert scraper.club_of("Perwez (R)", {}) == "Perwez"
+    assert scraper.club_of("Visé BM", {"Visé BM": "Visé"}) == "Visé"
+
+
+def test_build_clubs_index(tmp_path):
+    import json
+    (tmp_path / "d1h.json").write_text(json.dumps({"teams": {
+        "KRA": {"n": "Kraainem", "c": "#fff"}, "EYR": {"n": "Eynatten-Raeren", "c": "#fff"}}}))
+    (tmp_path / "pbh.json").write_text(json.dumps({"teams": {
+        "KRAR": {"n": "Kraainem (R)", "c": "#fff"}, "PER": {"n": "Perwez", "c": "#fff"}}}))
+    manifest = {"competitions": [
+        {"key": "urbh", "divisions": [{"key": "d1h", "label": "D1 Hommes"}]},
+        {"key": "lfh", "divisions": [{"key": "pbh", "label": "Promo BH"}, {"key": "absent", "label": "X"}]},
+    ]}
+
+    clubs = scraper.build_clubs_index(manifest, tmp_path, {})["clubs"]
+
+    assert [c["name"] for c in clubs] == ["Eynatten-Raeren", "Kraainem", "Perwez"]
+    kraainem = clubs[1]["teams"]
+    assert [(t["div"], t["code"], t["team"]) for t in kraainem] == [
+        ("d1h", "KRA", "Kraainem"), ("pbh", "KRAR", "Kraainem (R)")]

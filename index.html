@@ -69,11 +69,55 @@
   .error{color:var(--live);}
   .site-footer{padding:18px 20px 28px;border-top:1px solid var(--line, rgba(255,255,255,.08));font-size:11px;line-height:1.6;color:var(--ink-dim);text-align:center;}
   .site-footer a{color:inherit;}
+
+  /* --- Mon club --- */
+  header.club-mode .selects, header.club-mode .updated{display:none;}
+  .team.fav .name, td.club.fav .fullname{color:var(--accent);font-weight:700;}
+  .team.fav .name::before, td.club.fav .fullname::before{content:'★ ';}
+  tr.fav td{background:rgba(255,201,60,.07);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#0B0F17;border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn.ghost{background:none;color:var(--ink-dim);border:1px solid var(--line);padding:6px 12px;font-size:12px;border-radius:8px;}
+  .club-empty{text-align:center;padding:50px 24px;}
+  .club-empty .big{font-size:40px;margin-bottom:10px;color:var(--accent);}
+  .club-empty h2{font-size:17px;margin:0 0 8px;}
+  .club-empty p{font-size:13px;color:var(--ink-dim);line-height:1.6;margin:0 0 22px;}
+  .club-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 6px;}
+  .club-head h2{font-family:'Archivo Black',sans-serif;font-size:19px;margin:0;display:flex;align-items:center;gap:8px;min-width:0;}
+  .club-head h2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .club-head h2::before{content:'★';color:var(--accent);font-size:16px;}
+  .team-card{display:block;width:100%;text-align:left;font-family:inherit;color:inherit;background:var(--pill-bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;cursor:pointer;}
+  .team-card .tc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;}
+  .tc-div{font-size:12px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.3px;}
+  .tc-div b{color:var(--ink);text-transform:none;letter-spacing:0;}
+  .tc-rank{font-size:12px;color:var(--ink-dim);white-space:nowrap;}
+  .tc-rank strong{font-family:'Archivo Black',sans-serif;color:var(--accent);font-size:14px;}
+  .tc-line{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;}
+  .tc-line .lbl{flex:0 0 58px;font-size:10.5px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;}
+  .tc-line .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tc-line .txt .dim{color:var(--ink-dim);}
+  .res{flex:0 0 auto;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#0B0F17;}
+  .res.V{background:var(--accent2);} .res.N{background:var(--ink-dim);} .res.D{background:var(--live);}
+  .tc-when{font-weight:700;color:var(--accent);}
+
+  /* --- Choix du club --- */
+  .picker{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;max-width:480px;margin:0 auto;}
+  .picker[hidden]{display:none;}
+  .picker-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;}
+  .picker-head h2{font-size:17px;margin:0;}
+  .picker-close{background:none;border:none;color:var(--ink-dim);font-size:26px;line-height:1;cursor:pointer;padding:0 4px;}
+  .picker-search{margin:0 18px 8px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--pill-bg);color:var(--ink);font-size:15px;font-family:inherit;}
+  .picker-search:focus{outline:2px solid var(--accent);outline-offset:-1px;}
+  .picker-list{flex:1;overflow-y:auto;padding:0 18px 30px;}
+  .club-opt{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);font-family:inherit;padding:12px 2px;cursor:pointer;}
+  .club-opt .cn{font-size:15px;font-weight:600;}
+  .club-opt .cd{font-size:11.5px;color:var(--ink-dim);margin-top:3px;}
+  .club-opt.current .cn{color:var(--accent);}
+  .club-opt.current .cn::after{content:'  ★';}
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
+  <header id="appHeader">
     <div class="brand">Hand<span>Score</span> BE</div>
     <div class="selects">
       <select id="compSelect"></select>
@@ -81,11 +125,15 @@
     </div>
     <div class="updated" id="updatedLine">Chargement...</div>
     <div class="tabs">
+      <button class="tab" data-view="myclub">Mon club</button>
       <button class="tab active" data-view="results">Résultats</button>
       <button class="tab" data-view="standings">Classement</button>
     </div>
   </header>
   <main>
+    <section class="view" id="myclub">
+      <div class="content-pad" id="myClubBody"><div class="loading">Chargement...</div></div>
+    </section>
     <section class="view active" id="results">
       <div class="journee-bar" id="journeeBar"></div>
       <div class="content-pad"><div id="liveBadge"></div><div id="matchesList"><div class="loading">Chargement des matchs...</div></div></div>
@@ -100,6 +148,14 @@
       </div>
     </section>
   </main>
+  <div class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-head">
+      <h2 id="pickerTitle">Choisis ton club</h2>
+      <button class="picker-close" id="pickerClose" aria-label="Fermer">×</button>
+    </div>
+    <input class="picker-search" id="pickerSearch" type="search" placeholder="Rechercher un club…" autocomplete="off">
+    <div class="picker-list" id="pickerList"></div>
+  </div>
   <footer class="site-footer">
     Données : <a href="https://handballbelgium.be" target="_blank" rel="noopener">URBH-KBHB</a>, LFH et VHV, publiées sur Clubee et utilisées avec l'autorisation de la ligue.<br>
     HandScore BE est un projet indépendant et non officiel. En cas de doute, le site de la fédération fait foi.
@@ -112,6 +168,29 @@ let currentComp = null;
 let currentDivKey = null;
 let currentDivData = null;
 let currentGameday = 0;
+let CLUBS = null;          // data/clubs.json : équipes regroupées par club
+let favClub = null;        // nom du club favori (enregistré sur l'appareil)
+const divCache = {};
+
+// --- Club favori, enregistré dans le navigateur (pas de compte nécessaire) ---
+const FAV_KEY = 'handscore.favClub';
+function readFav(){ try { return localStorage.getItem(FAV_KEY); } catch(e){ return null; } }
+function writeFav(name){
+  favClub = name;
+  try { name ? localStorage.setItem(FAV_KEY, name) : localStorage.removeItem(FAV_KEY); } catch(e){}
+}
+function favEntry(){ return CLUBS && favClub ? CLUBS.clubs.find(c => c.name === favClub) : null; }
+function favCodes(divKey){
+  const club = favEntry();
+  return new Set(club ? club.teams.filter(t => t.div === divKey).map(t => t.code) : []);
+}
+
+async function loadClubs(){
+  try{
+    const res = await fetch('data/clubs.json', {cache:'no-store'});
+    if (res.ok) CLUBS = await res.json();
+  }catch(e){ CLUBS = null; }
+}
 
 async function loadManifest(){
   const res = await fetch('data/manifest.json', {cache:'no-store'});
@@ -120,11 +199,14 @@ async function loadManifest(){
 }
 
 async function loadDivision(key){
+  if (divCache[key]) return divCache[key];
   const res = await fetch(`data/${key}.json`, {cache:'no-store'});
   if (!res.ok) throw new Error(`données introuvables pour ${key}`);
-  return res.json();
+  return (divCache[key] = await res.json());
 }
 
+// Clubee met 00:00 quand l'heure du match n'est pas encore fixée.
+function realTime(t){ return t && t !== '00:00' ? t : ''; }
 function crestCls(code){ return String(code).length > 3 ? ' long' : ''; }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -174,19 +256,23 @@ function renderMatches(){
   if (gd.length === 0){ list.innerHTML = '<div class="empty">Pas de match pour cette journée.</div>'; badge.innerHTML=''; return; }
   badge.innerHTML = gd.some(m => m[6] === 'LIVE') ? '<div class="live-pill"><span class="dot"></span>En direct</div>' : '';
 
+  const favs = favCodes(currentDivKey);
   list.innerHTML = gd.map(([h,a,hs,as_,date,time,status,note]) => {
     const th = team(h), ta = team(a);
+    const fh = favs.has(h) ? ' fav' : '', fa = favs.has(a) ? ' fav' : '';
     const homeWin = status==='FT' && hs > as_, awayWin = status==='FT' && as_ > hs;
     const noteTag = note ? ` · ${esc(note)}` : '';
     let rightCol;
     if (status === 'FT') rightCol = `<span class="score ${homeWin?'win':'lose'}">${hs}</span><span class="score ${awayWin?'win':'lose'}">${as_}</span><span class="mini-date">${fullDate(date)}${noteTag}</span>`;
     else if (status === 'LIVE') rightCol = `<span class="live-tag"><span class="dot"></span>LIVE</span><span class="mini-date">${time}</span>`;
     else if (status === 'CANC') rightCol = `<span class="canc">Annulé</span>`;
-    else rightCol = `<span class="kickoff">${time||''}</span><span class="mini-date">${fullDate(date)}</span>`;
+    else rightCol = realTime(time)
+      ? `<span class="kickoff">${time}</span><span class="mini-date">${fullDate(date)}</span>`
+      : `<span class="mini-date">Heure à fixer</span><span class="mini-date">${fullDate(date)}</span>`;
     return `<div class="match"><div class="match-row">
       <div class="teams">
-        <div class="team ${status==='FT'?(homeWin?'winner':'loser'):''}"><span class="crest${crestCls(h)}" style="background:${th.c}">${esc(h)}</span><span class="name">${esc(th.n)}</span></div>
-        <div class="team ${status==='FT'?(awayWin?'winner':'loser'):''}"><span class="crest${crestCls(a)}" style="background:${ta.c}">${esc(a)}</span><span class="name">${esc(ta.n)}</span></div>
+        <div class="team ${status==='FT'?(homeWin?'winner':'loser'):''}${fh}"><span class="crest${crestCls(h)}" style="background:${th.c}">${esc(h)}</span><span class="name">${esc(th.n)}</span></div>
+        <div class="team ${status==='FT'?(awayWin?'winner':'loser'):''}${fa}"><span class="crest${crestCls(a)}" style="background:${ta.c}">${esc(a)}</span><span class="name">${esc(ta.n)}</span></div>
       </div>
       <div class="right-col">${rightCol}</div>
     </div></div>`;
@@ -198,11 +284,13 @@ function renderResults(){ renderPills(); renderMatches(); }
 function renderStandings(){
   const body = document.getElementById('standingsBody');
   const qz = currentDivData.qual_zone || 0;
+  const favs = favCodes(currentDivKey);
   body.innerHTML = currentDivData.standings.map(([code,mj,v,n,d,gs,ga,pts], i) => {
     const t = team(code);
     const gd = gs - ga;
-    return `<tr class="${i<qz?'qualzone':''}">
-      <td class="club"><span class="pos">${i+1}</span><span class="crest${crestCls(code)}" style="background:${t.c}">${esc(code)}</span><span class="fullname">${esc(t.n)}</span></td>
+    const fav = favs.has(code);
+    return `<tr class="${i<qz?'qualzone':''}${fav?' fav':''}">
+      <td class="club${fav?' fav':''}"><span class="pos">${i+1}</span><span class="crest${crestCls(code)}" style="background:${t.c}">${esc(code)}</span><span class="fullname">${esc(t.n)}</span></td>
       <td>${mj}</td><td>${v}</td><td>${n}</td><td>${d}</td><td>${gs}</td><td>${ga}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${pts}</td>
     </tr>`;
   }).join('');
@@ -221,46 +309,205 @@ function updatedText(iso){
   return `Mis à jour le ${day} à ${hour}`;
 }
 
-async function selectDivision(key){
+async function selectDivision(key, gameday){
   currentDivKey = key;
+  currentComp = MANIFEST.competitions.find(c => c.divisions.some(d => d.key === key)) || currentComp;
+  populateSelects();
   document.getElementById('matchesList').innerHTML = '<div class="loading">Chargement...</div>';
   try{
     currentDivData = await loadDivision(key);
-    currentGameday = pickInitialGameday(currentDivData.gamedays);
+    currentGameday = gameday ?? pickInitialGameday(currentDivData.gamedays);
     renderResults();
     renderStandings();
     document.getElementById('updatedLine').textContent = updatedText(currentDivData.updated_at || MANIFEST.generated_at);
   }catch(e){
-    document.getElementById('matchesList').innerHTML = `<div class="error">Erreur : ${e.message}</div>`;
+    document.getElementById('matchesList').innerHTML = `<div class="error">Erreur : ${esc(e.message)}</div>`;
   }
+}
+
+function showView(name){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === name));
+  // Sur "Mon club", les menus de division ne servent à rien : on les cache.
+  document.getElementById('appHeader').classList.toggle('club-mode', name === 'myclub');
+  if (name === 'myclub') renderMyClub();
+  else if (name === 'results') { const a = document.querySelector('.jpill.active'); if (a) a.scrollIntoView({inline:'center', block:'nearest'}); }
+}
+
+// ---------- Mon club ----------
+function parseDate(d){
+  const p = (d || '').split(/[./]/);
+  if (p.length < 3) return null;
+  const dt = new Date(+p[2], +p[1] - 1, +p[0]);
+  return isNaN(dt) ? null : dt;
+}
+function shortDate(d, time){
+  const dt = parseDate(d);
+  if (!dt) return time || '';
+  const day = dt.toLocaleDateString('fr-BE', {weekday:'short', day:'2-digit', month:'2-digit'});
+  return time ? `${day} · ${time}` : day;
+}
+
+// Résumé d'une équipe dans sa division : classement, dernier match, prochain match.
+function teamSummary(data, code){
+  const all = [];
+  data.gamedays.forEach((gd, gi) => gd.forEach(m => {
+    if (m[0] === code || m[1] === code) all.push({m, gi, when: parseDate(m[4])});
+  }));
+  const byDate = (x, y) => (x.when || 0) - (y.when || 0) || x.gi - y.gi;
+  const played = all.filter(x => x.m[6] === 'FT').sort(byDate);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const upcoming = all.filter(x => x.m[6] === 'LIVE' || (x.m[6] === 'SCHED' && (!x.when || x.when >= today))).sort(byDate);
+  const rankIdx = data.standings.findIndex(r => r[0] === code);
+  return {
+    last: played[played.length - 1] || null,
+    next: upcoming[0] || null,
+    rank: rankIdx === -1 ? null : {pos: rankIdx + 1, total: data.standings.length, pts: data.standings[rankIdx][7]},
+  };
+}
+
+function lastLine(data, code, last){
+  if (!last) return `<div class="tc-line"><span class="lbl">Dernier</span><span class="txt dim">Pas encore de match joué</span></div>`;
+  const [h, a, hs, as_, date, , , note] = last.m;
+  const mine = h === code ? hs : as_, theirs = h === code ? as_ : hs;
+  const r = mine > theirs ? 'V' : mine < theirs ? 'D' : 'N';
+  const opp = data.teams[h === code ? a : h]?.n || '?';
+  const where = h === code ? 'contre' : 'à';
+  return `<div class="tc-line"><span class="lbl">Dernier</span><span class="res ${r}">${r}</span>
+    <span class="txt"><b>${mine}-${theirs}</b> ${where} ${esc(opp)} <span class="dim">· ${esc(shortDate(date))}${note ? ' · ' + esc(note) : ''}</span></span></div>`;
+}
+
+function nextLine(data, code, next){
+  if (!next) return `<div class="tc-line"><span class="lbl">Prochain</span><span class="txt dim">Plus de match programmé</span></div>`;
+  const [h, a, , , date, time, status] = next.m;
+  const opp = data.teams[h === code ? a : h]?.n || '?';
+  const where = h === code ? 'contre' : 'à';
+  const when = status === 'LIVE' ? 'En cours' : shortDate(date, realTime(time));
+  return `<div class="tc-line"><span class="lbl">Prochain</span>
+    <span class="txt"><span class="tc-when">${esc(when)}</span> ${where} ${esc(opp)}</span></div>`;
+}
+
+async function renderMyClub(){
+  const box = document.getElementById('myClubBody');
+  if (!CLUBS){
+    box.innerHTML = '<div class="empty">La liste des clubs n\'est pas encore disponible. Réessaie après la prochaine mise à jour des données.</div>';
+    return;
+  }
+  const club = favEntry();
+  if (!club){
+    if (favClub) writeFav(null);   // club disparu des données
+    box.innerHTML = `<div class="club-empty">
+      <div class="big">★</div>
+      <h2>Suis ton club</h2>
+      <p>Choisis ton club pour voir d'un coup d'œil le classement, le dernier résultat et le prochain match de chacune de ses équipes.</p>
+      <button class="btn" data-action="pick">Choisir mon club</button>
+    </div>`;
+    return;
+  }
+
+  box.innerHTML = `<div class="club-head"><h2><span>${esc(club.name)}</span></h2>
+    <button class="btn ghost" data-action="pick">Changer</button></div>
+    <div id="teamCards"><div class="loading">Chargement des équipes...</div></div>`;
+
+  // Ordre des divisions = ordre du menu (URBH d'abord, puis LFH...).
+  const order = MANIFEST.competitions.flatMap(c => c.divisions.map(d => d.key));
+  const teams = [...club.teams].sort((x, y) => order.indexOf(x.div) - order.indexOf(y.div));
+  const cards = await Promise.all(teams.map(async t => {
+    try{
+      const data = await loadDivision(t.div);
+      const sum = teamSummary(data, t.code);
+      const showTeam = t.team !== club.name;   // "Kraainem (R)", "Eynatten-Raeren 2"
+      const rank = sum.rank
+        ? `<span class="tc-rank"><strong>${sum.rank.pos}<sup>e</sup></strong> / ${sum.rank.total} · ${sum.rank.pts} pts</span>`
+        : `<span class="tc-rank">hors classement</span>`;
+      return `<button class="team-card" data-div="${esc(t.div)}" data-gd="${sum.next ? sum.next.gi : (sum.last ? sum.last.gi : '')}">
+        <div class="tc-top"><span class="tc-div">${esc(t.label)}${showTeam ? ` · <b>${esc(t.team)}</b>` : ''}</span>${rank}</div>
+        ${lastLine(data, t.code, sum.last)}
+        ${nextLine(data, t.code, sum.next)}
+      </button>`;
+    }catch(e){
+      return `<div class="team-card"><span class="tc-div">${esc(t.label)}</span><div class="tc-line"><span class="txt dim">Données indisponibles</span></div></div>`;
+    }
+  }));
+  const holder = document.getElementById('teamCards');
+  if (holder && favClub === club.name) holder.innerHTML = cards.join('');
+}
+
+// ---------- Choix du club ----------
+function norm(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+function renderPicker(){
+  const q = norm(document.getElementById('pickerSearch').value.trim());
+  const list = (CLUBS?.clubs || []).filter(c => !q || norm(c.name).includes(q));
+  document.getElementById('pickerList').innerHTML = list.length
+    ? list.map(c => `<button class="club-opt${c.name === favClub ? ' current' : ''}" data-club="${esc(c.name)}">
+        <div class="cn">${esc(c.name)}</div>
+        <div class="cd">${esc([...new Set(c.teams.map(t => t.label))].join(' · '))}</div>
+      </button>`).join('')
+    : '<div class="empty">Aucun club trouvé.</div>';
+}
+
+function openPicker(){
+  const p = document.getElementById('picker');
+  p.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const input = document.getElementById('pickerSearch');
+  input.value = '';
+  renderPicker();
+  input.focus();
+}
+function closePicker(){
+  document.getElementById('picker').hidden = true;
+  document.body.style.overflow = '';
+}
+
+function chooseClub(name){
+  writeFav(name);
+  closePicker();
+  // Les étoiles dans les résultats et le classement suivent le nouveau club.
+  if (currentDivData){ renderMatches(); renderStandings(); }
+  showView('myclub');
 }
 
 async function init(){
   try{
-    await loadManifest();
+    await Promise.all([loadManifest(), loadClubs()]);
+    favClub = readFav();
+    const club = favEntry();
+    const firstDiv = MANIFEST.competitions[0].divisions[0].key;
+    // Avec un club favori, on ouvre sur "Mon club" et sur la division de sa première équipe.
+    const order = MANIFEST.competitions.flatMap(c => c.divisions.map(d => d.key));
+    const favDiv = club ? [...club.teams].sort((x, y) => order.indexOf(x.div) - order.indexOf(y.div))[0]?.div : null;
     currentComp = MANIFEST.competitions[0];
-    currentDivKey = currentComp.divisions[0].key;
-    populateSelects();
-    await selectDivision(currentDivKey);
+    await selectDivision(favDiv && order.includes(favDiv) ? favDiv : firstDiv);
+    showView(club ? 'myclub' : 'results');
   }catch(e){
-    document.getElementById('matchesList').innerHTML = `<div class="error">Impossible de charger les données (${e.message}). As-tu bien lancé le scraper au moins une fois ?</div>`;
+    document.getElementById('matchesList').innerHTML = `<div class="error">Impossible de charger les données (${esc(e.message)}). As-tu bien lancé le scraper au moins une fois ?</div>`;
   }
 }
 
 document.getElementById('compSelect').addEventListener('change', e => {
-  currentComp = MANIFEST.competitions.find(c => c.key === e.target.value);
-  document.getElementById('divSelect').innerHTML = currentComp.divisions.map(d => `<option value="${d.key}">${d.label}</option>`).join('');
-  selectDivision(currentComp.divisions[0].key);
+  const comp = MANIFEST.competitions.find(c => c.key === e.target.value);
+  selectDivision(comp.divisions[0].key);
 });
 document.getElementById('divSelect').addEventListener('change', e => selectDivision(e.target.value));
-document.querySelectorAll('.tab').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(btn.dataset.view).classList.add('active');
-  });
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
+
+document.getElementById('myClubBody').addEventListener('click', e => {
+  if (e.target.closest('[data-action="pick"]')) return openPicker();
+  const card = e.target.closest('.team-card[data-div]');
+  if (card){
+    const gd = card.dataset.gd === '' ? undefined : +card.dataset.gd;
+    selectDivision(card.dataset.div, gd).then(() => showView('results'));
+  }
 });
+document.getElementById('pickerList').addEventListener('click', e => {
+  const opt = e.target.closest('.club-opt');
+  if (opt) chooseClub(opt.dataset.club);
+});
+document.getElementById('pickerSearch').addEventListener('input', renderPicker);
+document.getElementById('pickerClose').addEventListener('click', closePicker);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('picker').hidden) closePicker(); });
 
 init();
 </script>

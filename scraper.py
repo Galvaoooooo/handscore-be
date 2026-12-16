@@ -280,6 +280,30 @@ def build_division(site: str, league_id: int, season_id: int) -> dict:
     }
 
 
+def club_of(team_name: str, aliases: dict[str, str]) -> str:
+    """Club d'une équipe : "Eynatten-Raeren 2" et "Perwez (R)" -> "Eynatten-Raeren", "Perwez"."""
+    base = re.sub(r"( \d)?( \(R\))?$", "", team_name)
+    return aliases.get(base, base)
+
+
+def build_clubs_index(manifest: dict, data_dir: Path, aliases: dict[str, str]) -> dict:
+    """Regroupe les équipes de toutes les divisions par club (pour le choix du club favori)."""
+    clubs: dict[str, list[dict]] = {}
+    for comp in manifest["competitions"]:
+        for div in comp["divisions"]:
+            path = data_dir / f"{div['key']}.json"
+            if not path.exists():
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for code, team in data["teams"].items():
+                clubs.setdefault(club_of(team["n"], aliases), []).append({
+                    "comp": comp["key"], "div": div["key"], "label": div["label"],
+                    "code": code, "team": team["n"],
+                })
+    return {"clubs": [{"name": name, "teams": teams}
+                      for name, teams in sorted(clubs.items(), key=lambda kv: kv[0].casefold())]}
+
+
 def main():
     config = json.loads(Path("competitions.json").read_text(encoding="utf-8"))
     DATA_DIR.mkdir(exist_ok=True)
@@ -314,7 +338,9 @@ def main():
     (DATA_DIR / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print("Terminé -> data/manifest.json")
+    clubs = build_clubs_index(manifest, DATA_DIR, config.get("club_aliases", {}))
+    (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Terminé -> data/manifest.json, data/clubs.json ({len(clubs['clubs'])} clubs)")
     if failures:
         # Fait passer le workflow GitHub au rouge : tu reçois un e-mail au lieu d'un site vide.
         raise SystemExit(f"Divisions en échec : {', '.join(failures)}")
