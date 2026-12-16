@@ -6,18 +6,47 @@
 <title>HandScore BE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B1022">
+<script>
+  // Thème choisi (auto / clair / sombre), appliqué avant l'affichage pour éviter un flash.
+  (function(){
+    var pref = 'auto';
+    try { pref = localStorage.getItem('handscore.theme') || 'auto'; } catch(e){}
+    var dark = pref === 'dark' || (pref === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
 <style>
+  /* ===== Thème « Arena » : sombre par défaut, version claire via data-theme="light" ===== */
   :root{
-    --bg:#0B0F17;--line:#232B3D;--pill-bg:#121826;--ink:#EDEFF4;--ink-dim:#8A93A6;
-    --accent:#FFC93C;--accent2:#17E3A6;--live:#FF5C5C;
+    --bg:#0B1022;--line:#1F2744;--pill-bg:#141A33;--ink:#F2F4FA;--ink-dim:#8A93B3;
+    --accent:#FF7A1A;--accent2:#35D49A;--live:#FF4D6D;
+    --on-accent:#0B1022;          /* texte posé sur l'orange */
+    --score-dim:#5D6688;          /* score du perdant */
+    --glow:#1A2350;               /* halo en haut de page */
+    --header-bg:rgba(11,16,34,.97);--header-fade:rgba(11,16,34,0);
+    --fav-bg:rgba(255,122,26,.09);
+    --shadow:none;
+    color-scheme:dark;
+  }
+  :root[data-theme="light"]{
+    --bg:#EEF1F8;--line:#DCE1EE;--pill-bg:#FFFFFF;--ink:#0B1022;--ink-dim:#5E6787;
+    --accent:#F26A00;--accent2:#0E9F6E;--live:#E5384F;
+    --on-accent:#FFFFFF;
+    --score-dim:#A0A7BD;
+    --glow:#DCE4FF;
+    --header-bg:rgba(238,241,248,.97);--header-fade:rgba(238,241,248,0);
+    --fav-bg:rgba(242,106,0,.08);
+    --shadow:0 1px 2px rgba(11,16,34,.05),0 3px 10px rgba(11,16,34,.05);
+    color-scheme:light;
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
   .app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;}
   header{position:sticky;top:0;z-index:10;padding:16px 18px 0;background:linear-gradient(180deg,var(--bg) 85%,transparent);}
-  .brand{font-family:'Archivo Black',sans-serif;font-size:20px;margin-bottom:12px;}
+  .brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;margin-bottom:12px;}
   .brand span{color:var(--accent);}
   .selects{display:flex;gap:8px;margin-bottom:12px;}
   select{flex:1;background:var(--pill-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:12.5px;font-weight:600;}
@@ -30,7 +59,7 @@
   .journee-bar{display:flex;gap:8px;overflow-x:auto;padding:14px 18px;scrollbar-width:none;border-bottom:1px solid var(--line);}
   .journee-bar::-webkit-scrollbar{display:none;}
   .jpill{flex:0 0 auto;padding:8px 14px;border-radius:20px;background:var(--pill-bg);color:var(--ink-dim);font-size:13px;font-weight:700;border:1px solid var(--line);cursor:pointer;white-space:nowrap;position:relative;}
-  .jpill.active{background:var(--accent);color:#0B0F17;border-color:var(--accent);}
+  .jpill.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
   .jpill.live::after{content:'';position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--live);border:2px solid var(--bg);}
   .content-pad{padding:14px 18px 0;}
   .live-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--live);background:rgba(255,92,92,.12);padding:4px 10px;border-radius:20px;margin-bottom:12px;}
@@ -45,9 +74,9 @@
   .team .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .team.winner .name{color:var(--ink);font-weight:600;} .team.loser .name{color:var(--ink-dim);}
   .right-col{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:7px;}
-  .score{font-family:'Archivo Black',sans-serif;font-size:16px;min-width:24px;text-align:right;}
+  .score{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;min-width:24px;text-align:right;}
   .score.win{color:var(--accent2);} .score.lose{color:var(--ink-dim);}
-  .kickoff{font-family:'Archivo Black',sans-serif;font-size:15px;color:var(--accent);}
+  .kickoff{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;color:var(--accent);}
   .live-tag{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:var(--live);}
   .canc{font-size:12px;color:var(--ink-dim);font-style:italic;}
   .mini-date{font-size:11px;color:var(--ink-dim);}
@@ -68,7 +97,7 @@
   .crest.long{font-size:6.5px;letter-spacing:-.3px;}
   td.club .fullname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
   td.club .pos{flex:0 0 16px;color:var(--ink-dim);text-align:right;}
-  td.pts{color:var(--accent);font-weight:800;font-family:'Archivo Black',sans-serif;}
+  td.pts{color:var(--accent);font-weight:800;font-family:'Barlow Condensed',sans-serif;font-weight:700;}
   .qualzone td.club{border-left:3px solid var(--accent2);padding-left:8px;}
   .note{font-size:11.5px;color:var(--ink-dim);margin:16px 0 0;line-height:1.5;padding-bottom:20px;}
   .empty,.loading,.error{text-align:center;padding:50px 20px;color:var(--ink-dim);font-size:13px;line-height:1.6;}
@@ -80,15 +109,15 @@
   header.club-mode .selects, header.club-mode .updated{display:none;}
   .team.fav .name, td.club.fav .fullname{color:var(--accent);font-weight:700;}
   .team.fav .name::before, td.club.fav .fullname::before{content:'★ ';}
-  tr.fav td{background:rgba(255,201,60,.07);}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#0B0F17;border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  tr.fav td{background:var(--fav-bg);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:var(--on-accent);border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
   .btn.ghost{background:none;color:var(--ink-dim);border:1px solid var(--line);padding:6px 12px;font-size:12px;border-radius:8px;}
   .club-empty{text-align:center;padding:50px 24px;}
   .club-empty .big{font-size:40px;margin-bottom:10px;color:var(--accent);}
   .club-empty h2{font-size:17px;margin:0 0 8px;}
   .club-empty p{font-size:13px;color:var(--ink-dim);line-height:1.6;margin:0 0 22px;}
   .club-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 6px;}
-  .club-head h2{font-family:'Archivo Black',sans-serif;font-size:19px;margin:0;display:flex;align-items:center;gap:8px;min-width:0;}
+  .club-head h2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;margin:0;display:flex;align-items:center;gap:8px;min-width:0;}
   .club-head h2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .club-head h2::before{content:'★';color:var(--accent);font-size:16px;}
   .team-card{display:block;width:100%;text-align:left;font-family:inherit;color:inherit;background:var(--pill-bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;cursor:pointer;}
@@ -96,7 +125,7 @@
   .tc-div{font-size:12px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.3px;}
   .tc-div b{color:var(--ink);text-transform:none;letter-spacing:0;}
   .tc-rank{font-size:12px;color:var(--ink-dim);white-space:nowrap;}
-  .tc-rank strong{font-family:'Archivo Black',sans-serif;color:var(--accent);font-size:14px;}
+  .tc-rank strong{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--accent);font-size:14px;}
   .tc-line{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;}
   .tc-line .lbl{flex:0 0 58px;font-size:10.5px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;}
   .tc-line .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -119,12 +148,55 @@
   .club-opt .cd{font-size:11.5px;color:var(--ink-dim);margin-top:3px;}
   .club-opt.current .cn{color:var(--accent);}
   .club-opt.current .cn::after{content:'  ★';}
+
+  /* --- Mise en forme Arena --- */
+body{font-family:'Inter',sans-serif;background:radial-gradient(120% 60% at 50% -10%,var(--glow) 0%,var(--bg) 55%) fixed;}
+header{background:linear-gradient(180deg,var(--header-bg) 80%,var(--header-fade));}
+.brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-style:italic;font-size:28px;text-transform:uppercase;letter-spacing:.5px;}
+.tabs{background:var(--pill-bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:6px;}
+.tab{border:none;border-radius:9px;padding:9px 4px;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px;text-transform:uppercase;letter-spacing:.6px;}
+.tab.active{background:var(--accent);color:var(--on-accent);}
+.journee-bar{border-bottom:none;}
+.jpill{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;border-radius:10px;letter-spacing:.3px;}
+.jpill.active{background:var(--accent);border-color:var(--accent);}
+#matchesList .match{background:var(--pill-bg);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+.crest,.team .crest,td.club .crest{border-radius:8px !important;transform:skewX(-8deg);}
+.score{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:24px;line-height:1;}
+.score.win{color:var(--ink);} .score.lose{color:var(--score-dim);}
+.right-col{gap:4px;}
+.kickoff{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;color:var(--accent);}
+table.standings th{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.5px;}
+td.pts{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;color:var(--accent);}
+.qualzone td.club{border-left-color:var(--accent2);}
+.team-card{background:var(--pill-bg);box-shadow:var(--shadow);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;}
+.tc-div{font-family:'Barlow Condensed',sans-serif;font-size:15px;letter-spacing:.6px;}
+.tc-div b{font-family:'Inter',sans-serif;font-size:12px;}
+.tc-rank strong{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;}
+.club-head h2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-style:italic;font-size:26px;text-transform:uppercase;}
+.res{border-radius:6px;transform:skewX(-8deg);}
+.btn{font-family:'Barlow Condensed',sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.5px;}
+.btn.ghost{font-size:14px;}
+  .jpill{box-shadow:var(--shadow);}
+  .standings{background:var(--pill-bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);}
+  table.standings th{padding-top:12px;}
+  table.standings th:last-child,table.standings td:last-child{padding-right:12px;}
+  td.club{padding-left:10px;}
+  .qualzone td.club{padding-left:7px;}
+
+  /* --- Bouton de thème --- */
+  .brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .brand-row .brand{margin-bottom:0;}
+  .theme-btn{display:flex;align-items:center;gap:6px;background:var(--pill-bg);color:var(--ink-dim);border:1px solid var(--line);border-radius:20px;padding:6px 11px 6px 9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);}
+  .theme-btn svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 </style>
 </head>
 <body>
 <div class="app">
   <header id="appHeader">
-    <div class="brand">Hand<span>Score</span> BE</div>
+    <div class="brand-row">
+      <div class="brand">Hand<span>Score</span> BE</div>
+      <button class="theme-btn" id="themeBtn" type="button"></button>
+    </div>
     <div class="selects">
       <select id="compSelect"></select>
       <select id="divSelect"></select>
@@ -474,6 +546,32 @@ function chooseClub(name){
   if (currentDivData){ renderMatches(); renderStandings(); }
   showView('myclub');
 }
+
+// ---------- Thème : automatique -> clair -> sombre ----------
+const THEME_KEY = 'handscore.theme';
+const THEMES = {
+  auto:  {label:'Auto',   next:'light', icon:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'},
+  light: {label:'Clair',  next:'dark',  icon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'},
+  dark:  {label:'Sombre', next:'auto',  icon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'},
+};
+function themePref(){ try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch(e){ return 'auto'; } }
+const systemLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+function applyTheme(){
+  const pref = THEMES[themePref()] ? themePref() : 'auto';
+  const dark = pref === 'dark' || (pref === 'auto' && !(systemLight && systemLight.matches));
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const t = THEMES[pref], btn = document.getElementById('themeBtn');
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:var(--accent)">${t.icon}</svg>${t.label}`;
+  btn.setAttribute('aria-label', `Thème : ${t.label}. Toucher pour changer.`);
+}
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const next = THEMES[themePref()]?.next || 'light';
+  try { localStorage.setItem(THEME_KEY, next); } catch(e){}
+  applyTheme();
+});
+if (systemLight) systemLight.addEventListener('change', applyTheme);
+applyTheme();
 
 async function init(){
   try{
