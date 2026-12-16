@@ -8,6 +8,13 @@ Appli de résultats/classements pour le handball belge (URBH-KBHB), inspirée de
 - `scraper.py` : va chercher les résultats, le calendrier et le classement sur clubee.com pour chaque division listée dans `competitions.json`, et écrit le résultat dans `data/`.
 - `index.html` : le site. Il lit les fichiers dans `data/` et les affiche.
 - `.github/workflows/scrape.yml` : automatise tout ça (relance le scraper régulièrement, republie le site).
+- `tests/` : tests du scraper sur des pages Clubee enregistrées (`tests/fixtures/`).
+
+Les fichiers de `data/` ne sont **pas** dans le dépôt : le workflow les publie directement sur GitHub Pages.
+Si une division échoue, sa dernière version en ligne est conservée et le workflow passe au rouge
+(GitHub t'envoie un e-mail).
+
+Données : URBH-KBHB, LFH et VHV, publiées sur Clubee et utilisées avec l'autorisation de la ligue.
 
 ## Ajouter une nouvelle division
 
@@ -24,8 +31,16 @@ Ajoute un nouvel objet dans le tableau `competitions`, avec sa propre clé (`key
 ## Lancer le scraper toi-même en local (optionnel, pour tester)
 
 ```
-pip install requests beautifulsoup4
-python scraper.py
+pip install -r requirements.txt
+python -m pytest      # vérifie le scraper sur les pages enregistrées
+python scraper.py     # crée les fichiers dans data/
+python -m http.server # puis ouvre http://localhost:8000
 ```
 
-Ça crée/actualise les fichiers dans `data/`.
+## Quand Clubee change son site
+
+Le workflow passe au rouge et les données ne bougent plus. Pour réparer :
+
+1. Ouvre la page de résultats d'une division et enregistre-la (clic droit > « Enregistrer sous »).
+2. Remplace `tests/fixtures/clubee_d1m_resultats.html` (ou ajoute un nouveau fichier et un test).
+3. Lance `python -m pytest` : les tests en échec montrent ce qui a changé. Corrige `scraper.py` jusqu'à ce qu'ils repassent au vert.

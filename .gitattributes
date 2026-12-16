@@ -1,0 +1,3 @@
+# Fins de ligne normalisées (évite les faux "fichiers modifiés" sous Windows)
+* text=auto eol=lf
+*.png binary

@@ -57,19 +57,67 @@ class Match:
     note: Optional[str] = None  # ex. "Forfait"
 
 
-def team_code(name: str) -> str:
-    words = [w.strip(".") for w in name.split() if w.strip(".").isalpha()]
+_RESERVE = " (R)"
+
+
+def team_code_candidates(name: str) -> list[str]:
+    """Sigles possibles (3 lettres), puis "2" pour l'équipe 2 et "R" pour la réserve."""
+    suffix = ""
+    if name.endswith(_RESERVE):
+        name, suffix = name[: -len(_RESERVE)], "R"
+    m = re.search(r"\s(\d)$", name)
+    if m:
+        name, suffix = name[: m.start()], m[1] + suffix
+    words = [w.strip(".") for w in re.split(r"[\s-]+", name) if w.strip(".").isalpha()]
+    if not words:
+        words = [name or "TBD"]
+    cands = []
+    if len(words) >= 3:
+        cands.append("".join(w[0] for w in words[:3]))
     if len(words) >= 2:
-        return "".join(w[0] for w in words[:3]).upper()
-    return (name[:3] or "TBD").upper()
+        cands += [words[0][:2] + words[1][0], words[0][0] + words[1][:2]]
+    cands.append(words[0][:3])
+    return [c.upper() + suffix for c in dict.fromkeys(cands)]
+
+
+def team_code(name: str) -> str:
+    return team_code_candidates(name)[0]
+
+
+# Suffixes de catégorie ajoutés par Clubee après le nom du club :
+#   "Derdaele Sp. Pelt D1 M (Senior M)", "Kraainem D1 W LFH", "Jeunesse Jemeppe D1 M LFH 1",
+#   "Perwez Promo BH R", "Eynatten-Raeren Promo Lg 2"
+_CATEGORY_RE = re.compile(
+    r"^(?P<club>.+?)\s+(?:D\d+(?:\s+[MWFH])?(?:\s+LFH)?|Promo(?:\s+[A-Za-z]{1,3})?)"
+    r"(?P<tail>(?:\s+(?:\d|R))*)$"
+)
 
 
 def clean_team_name(raw: str) -> str:
-    # Enlève le suffixe catégorie Clubee, ex "Derdaele Sp. Pelt D1 M (Senior M)"
+    """Nom du club sans la catégorie ; garde "2" (équipe 2) et "(R)" (réserve)."""
     name = re.sub(r"\s+", " ", raw).strip()
-    name = re.sub(r"\s*\([^()]*\)\s*$", "", name)                       # "(Senior M)"
-    name = re.sub(r"\s+D\d+\s*[A-Z]{0,2}\s*\d*$", "", name)             # "D1 M"
-    return name.strip()
+    name = re.sub(r"\s*\([^()]*\)\s*$", "", name)  # "(Senior M)"
+    m = _CATEGORY_RE.match(name)
+    if not m:
+        return name
+    club = m["club"].strip()
+    tail = m["tail"].split()
+    number = next((t for t in tail if t.isdigit()), None)
+    if number:
+        club += f" {number}"
+    if "R" in tail:
+        club += _RESERVE
+    return club
+
+
+def drop_lonely_team_one(names: list[str]) -> dict[str, str]:
+    """"Jeunesse Jemeppe 1" devient "Jeunesse Jemeppe" s'il n'y a pas de "Jeunesse Jemeppe 2"."""
+    renamed = {}
+    for n in names:
+        m = re.match(r"^(?P<club>.+) 1(?P<res> \(R\))?$", n)
+        if m and not any(o != n and o.startswith(m["club"] + " ") and re.search(r" [2-9]( \(R\))?$", o) for o in names):
+            renamed[n] = m["club"] + (m["res"] or "")
+    return renamed
 
 
 def get_soup(url: str) -> BeautifulSoup:
@@ -187,6 +235,15 @@ def scrape_division(site: str, league_id: int, season_id: int) -> tuple[list[Mat
 def build_division(site: str, league_id: int, season_id: int) -> dict:
     matches, standings = scrape_division(site, league_id, season_id)
 
+    all_names = [s["club"] for s in standings] + [x for m in matches for x in (m.home, m.away)]
+    renamed = drop_lonely_team_one(list(dict.fromkeys(all_names)))
+    if renamed:
+        for s in standings:
+            s["club"] = renamed.get(s["club"], s["club"])
+        for m in matches:
+            m.home = renamed.get(m.home, m.home)
+            m.away = renamed.get(m.away, m.away)
+
     # équipes -> code + couleur, assignés automatiquement et de façon stable
     team_names = []
     for n in [s["club"] for s in standings] + [x for m in matches for x in (m.home, m.away)]:
@@ -195,11 +252,11 @@ def build_division(site: str, league_id: int, season_id: int) -> dict:
     codes: dict[str, str] = {}
     used_codes = set()
     for name in team_names:
-        code = team_code(name)
-        base_code = code
+        cands = team_code_candidates(name)
+        code = next((c for c in cands if c not in used_codes), None)
         i = 2
-        while code in used_codes:
-            code = f"{base_code}{i}"
+        while code is None or code in used_codes:
+            code = f"{cands[0]}{i}"
             i += 1
         used_codes.add(code)
         codes[name] = code
@@ -227,7 +284,8 @@ def main():
     config = json.loads(Path("competitions.json").read_text(encoding="utf-8"))
     DATA_DIR.mkdir(exist_ok=True)
 
-    manifest = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "competitions": []}
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    manifest = {"generated_at": now, "competitions": []}
     failures: list[str] = []
 
     for comp in config["competitions"]:
@@ -243,6 +301,7 @@ def main():
                     raise ValueError(f"{n_matches} matchs et {len(data['standings'])} lignes de classement trouvés")
                 data["label"] = div["label"]
                 data["qual_zone"] = div.get("qual_zone", 0)
+                data["updated_at"] = now
                 out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
                 print(f"  OK -> {out} ({n_matches} matchs)")
             except Exception as e:

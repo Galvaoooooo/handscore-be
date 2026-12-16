@@ -1,0 +1,13 @@
+# Données générées par le scraper (publiées directement sur GitHub Pages)
+data/
+_site/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Éditeurs
+.idea/
+.vscode/
+.DS_Store

@@ -2,7 +2,7 @@ name: Scrape & Deploy HandScore BE
 
 on:
   schedule:
-    # Toutes les 20 min le weekend (10h-21h UTC ≈ 12h-23h heure belge)
+    # Toutes les 20 min le weekend (10h-21h UTC ≈ 11h-22h heure belge en hiver)
     - cron: "*/20 10-21 * * 6,0"
     # Une fois par jour en semaine, juste pour capter les reports de match
     - cron: "0 7 * * 1-5"
@@ -10,34 +10,68 @@ on:
   push:
     branches: [ main ]    # redéploie aussi à chaque modification (ex: nouvelle division)
 
+# Les données ne sont plus committées dans le dépôt : elles sont publiées
+# directement sur GitHub Pages. Le dépôt ne contient donc que le code.
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
+# Jamais deux mises à jour en même temps (la plus récente gagne).
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  scrape:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      site_ready: ${{ steps.upload.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Installer les dépendances
-        run: pip install requests beautifulsoup4
+        run: pip install -r requirements.txt
+
+      # Les tests tournent sur des pages Clubee enregistrées (tests/fixtures).
+      # S'ils échouent, c'est notre code qui est cassé : on ne publie rien.
+      - name: Tester le scraper
+        run: python -m pytest -q
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # On repart des données actuellement en ligne : si une division échoue,
+      # sa dernière version reste publiée au lieu de disparaître.
+      - name: Récupérer les données déjà publiées
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p data
+          for key in $(python -c "import json; print(' '.join(d['key'] for c in json.load(open('competitions.json'))['competitions'] for d in c['divisions']))"); do
+            curl -fsS "$SITE_URL/data/$key.json" -o "data/$key.json" || echo "Pas encore de données en ligne pour $key"
+          done
 
       - name: Lancer le scraper
         id: scraper
         continue-on-error: true   # on publie quand même les divisions qui ont marché
         run: python scraper.py
 
-      - name: Committer le JSON généré si changé
-        uses: stefanzweifel/git-auto-commit-action@v5
+      - name: Préparer le site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r data _site/data
+
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
         with:
-          commit_message: "chore: refresh scraped data"
-          file_pattern: "data/*.json"
+          path: _site
 
       - name: Signaler les divisions en échec
         if: steps.scraper.outcome == 'failure'
@@ -46,22 +80,13 @@ jobs:
           exit 1
 
   deploy-pages:
-    needs: scrape
-    if: ${{ !cancelled() }}
+    needs: build
+    # Déploie même si une division a échoué, tant que le site a été préparé.
+    if: ${{ !cancelled() && needs.build.outputs.site_ready == 'true' }}
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: "."
       - id: deployment
         uses: actions/deploy-pages@v4
