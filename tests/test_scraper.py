@@ -72,6 +72,11 @@ def test_aucun_nom_vide_ni_suffixe(d1m_matches):
     ("Jeunesse Jemeppe D1 M LFH 1", "Jeunesse Jemeppe 1"),
     ("Union Beynoise D1 W LFH R", "Union Beynoise (R)"),
     ("Perwez Promo BH R", "Perwez (R)"),
+    ("Hubo D1 WR", "Hubo (R)"),
+    ("DHC Overpelt D1 WR (Senior F)", "DHC Overpelt (R)"),
+    ("H. Bilzen D1 W R", "H. Bilzen (R)"),
+    ("AtomiX D1WR", "AtomiX (R)"),
+    ("Sprimont D1 W2", "Sprimont 2"),
     ("Eynatten-Raeren Promo Lg 2", "Eynatten-Raeren 2"),
     ("Hubo", "Hubo"),
 ])

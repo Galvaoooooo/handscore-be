@@ -86,10 +86,12 @@ def team_code(name: str) -> str:
 
 # Suffixes de catégorie ajoutés par Clubee après le nom du club :
 #   "Derdaele Sp. Pelt D1 M (Senior M)", "Kraainem D1 W LFH", "Jeunesse Jemeppe D1 M LFH 1",
-#   "Perwez Promo BH R", "Eynatten-Raeren Promo Lg 2"
+#   "Hubo D1 WR" (réserve collée à la catégorie), "Perwez Promo BH R", "Eynatten-Raeren Promo Lg 2"
 _CATEGORY_RE = re.compile(
-    r"^(?P<club>.+?)\s+(?:D\d+(?:\s+[MWFH])?(?:\s+LFH)?|Promo(?:\s+[A-Za-z]{1,3})?)"
-    r"(?P<tail>(?:\s+(?:\d|R))*)$"
+    r"^(?P<club>.+?)\s+(?:"
+    r"D\d+(?:\s*(?P<cat>[MWFHR]{1,2}))?(?:\s*(?P<num>\d))?(?:\s+LFH)?"
+    r"|Promo(?:\s+[A-Za-z]{1,3})?"
+    r")(?P<tail>(?:\s+(?:\d|R))*)$"
 )
 
 
@@ -102,10 +104,10 @@ def clean_team_name(raw: str) -> str:
         return name
     club = m["club"].strip()
     tail = m["tail"].split()
-    number = next((t for t in tail if t.isdigit()), None)
+    number = m["num"] or next((t for t in tail if t.isdigit()), None)
     if number:
         club += f" {number}"
-    if "R" in tail:
+    if "R" in tail or "R" in (m["cat"] or ""):
         club += _RESERVE
     return club
 
@@ -339,6 +341,10 @@ def main():
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     clubs = build_clubs_index(manifest, DATA_DIR, config.get("club_aliases", {}))
+    # Signale les noms que clean_team_name n'a pas su nettoyer (nouveau format Clubee ?)
+    for c in clubs["clubs"]:
+        if re.search(r"\s(D\d|Promo\b|LFH\b)", c["name"]):
+            print(f"::warning::Nom de club mal nettoyé : {c['name']!r} ({', '.join(t['div'] for t in c['teams'])})")
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Terminé -> data/manifest.json, data/clubs.json ({len(clubs['clubs'])} clubs)")
     if failures:
