@@ -8,6 +8,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0B1022">
+<meta name="description" content="Résultats, calendriers et classements du handball belge.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HandScore">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
   // Thème choisi (auto / clair / sombre), appliqué avant l'affichage pour éviter un flash.
   (function(){
@@ -42,6 +50,7 @@
     color-scheme:light;
   }
   *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
   html,body{height:100%;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
   .app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;}
@@ -183,6 +192,23 @@ td.pts{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;
   td.club{padding-left:10px;}
   .qualzone td.club{padding-left:7px;}
 
+  /* --- Appli installée : laisser la place à l'encoche et à la barre d'état --- */
+  header{padding-top:max(16px, env(safe-area-inset-top));}
+  .site-footer{padding-bottom:max(28px, calc(env(safe-area-inset-bottom) + 16px));}
+  .picker-head{padding-top:max(16px, env(safe-area-inset-top));}
+
+  /* --- Hors connexion et installation --- */
+  .offline-bar{margin:0 18px 10px;padding:8px 12px;border-radius:10px;background:var(--pill-bg);border:1px solid var(--line);font-size:12px;color:var(--ink-dim);display:flex;align-items:center;gap:8px;}
+  .offline-bar::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--live);flex:0 0 auto;}
+  .install-card{margin:12px 18px 0;padding:12px 14px;border-radius:14px;background:var(--pill-bg);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;}
+  .install-card img{width:40px;height:40px;border-radius:10px;flex:0 0 auto;}
+  .install-card .ic-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:var(--ink-dim);}
+  .install-card .ic-txt b{display:block;color:var(--ink);font-size:13.5px;}
+  .install-card .ic-actions{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+  .install-card .btn{padding:8px 12px;font-size:14px;}
+  .ic-close{background:none;border:none;color:var(--ink-dim);font-size:12px;cursor:pointer;font-family:inherit;padding:2px;}
+  .ios-share{display:inline-block;width:14px;height:14px;vertical-align:-2px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
   /* --- Bouton de thème --- */
   .brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
   .brand-row .brand{margin-bottom:0;}
@@ -208,6 +234,15 @@ td.pts{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;
       <button class="tab" data-view="standings">Classement</button>
     </div>
   </header>
+  <div class="offline-bar" id="offlineBar" hidden>Hors connexion : tu vois les derniers résultats enregistrés.</div>
+  <div class="install-card" id="installCard" hidden>
+    <img src="icons/icon-192.png" alt="">
+    <div class="ic-txt" id="installText"></div>
+    <div class="ic-actions">
+      <button class="btn" id="installBtn" type="button" hidden>Installer</button>
+      <button class="ic-close" id="installClose" type="button">Plus tard</button>
+    </div>
+  </div>
   <main>
     <section class="view" id="myclub">
       <div class="content-pad" id="myClubBody"><div class="loading">Chargement...</div></div>
@@ -582,6 +617,59 @@ document.getElementById('themeBtn').addEventListener('click', () => {
 });
 if (systemLight) systemLight.addEventListener('change', applyTheme);
 applyTheme();
+
+// ---------- Appli installable (PWA) ----------
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+function updateOnline(){ document.getElementById('offlineBar').hidden = navigator.onLine; }
+window.addEventListener('online', updateOnline);
+window.addEventListener('offline', updateOnline);
+updateOnline();
+
+const INSTALL_KEY = 'handscore.installDismissed';
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;
+
+function installDismissed(){
+  try { return Date.now() - Number(localStorage.getItem(INSTALL_KEY) || 0) < 30 * 864e5; } catch(e){ return false; }
+}
+function showInstallCard(mode){
+  if (isStandalone || installDismissed()) return;
+  const text = document.getElementById('installText');
+  if (mode === 'ios'){
+    text.innerHTML = `<b>Installe HandScore</b>Touche <svg class="ios-share" viewBox="0 0 24 24" aria-label="Partager"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg> puis « Sur l'écran d'accueil ».`;
+    document.getElementById('installBtn').hidden = true;
+  } else {
+    text.innerHTML = `<b>Installe HandScore</b>Une icône sur ton écran d'accueil, et les résultats même sans réseau.`;
+    document.getElementById('installBtn').hidden = false;
+  }
+  document.getElementById('installCard').hidden = false;
+}
+function hideInstallCard(remember){
+  document.getElementById('installCard').hidden = true;
+  if (remember) { try { localStorage.setItem(INSTALL_KEY, String(Date.now())); } catch(e){} }
+}
+
+// Android / Chrome / Edge : le navigateur propose lui-même l'installation.
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  showInstallCard('prompt');
+});
+window.addEventListener('appinstalled', () => hideInstallCard(true));
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const choice = await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  hideInstallCard(choice && choice.outcome === 'dismissed');
+});
+document.getElementById('installClose').addEventListener('click', () => hideInstallCard(true));
+// iPhone / iPad : pas de bouton possible, on explique le geste (uniquement dans Safari).
+if (isIOS && !isStandalone && !/crios|fxios|edgios/i.test(navigator.userAgent)) showInstallCard('ios');
 
 async function init(){
   try{
