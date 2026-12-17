@@ -77,6 +77,13 @@ def test_aucun_nom_vide_ni_suffixe(d1m_matches):
     ("H. Bilzen D1 W R", "H. Bilzen (R)"),
     ("AtomiX D1WR", "AtomiX (R)"),
     ("Sprimont D1 W2", "Sprimont 2"),
+    ("Eupen U10 Lg", "Eupen"),
+    ("Eupen U10 Lg R", "Eupen (R)"),
+    ("Kraainem B18 LFH", "Kraainem"),
+    ("Tubize G14 LFH", "Tubize"),
+    ("Union Beynoise G14 LFH R", "Union Beynoise (R)"),
+    ("Waterloo U16 BH R", "Waterloo (R)"),
+    ("Charleroi-Ransart U14 BH R", "Charleroi-Ransart (R)"),
     ("Eynatten-Raeren Promo Lg 2", "Eynatten-Raeren 2"),
     ("Hubo", "Hubo"),
 ])

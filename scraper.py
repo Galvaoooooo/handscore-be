@@ -87,10 +87,12 @@ def team_code(name: str) -> str:
 # Suffixes de catégorie ajoutés par Clubee après le nom du club :
 #   "Derdaele Sp. Pelt D1 M (Senior M)", "Kraainem D1 W LFH", "Jeunesse Jemeppe D1 M LFH 1",
 #   "Hubo D1 WR" (réserve collée à la catégorie), "Perwez Promo BH R", "Eynatten-Raeren Promo Lg 2"
+#   Jeunes : "Eupen U10 Lg R", "Kraainem B18 LFH", "Tubize G14 LFH", "Waterloo U16 BH R"
 _CATEGORY_RE = re.compile(
     r"^(?P<club>.+?)\s+(?:"
     r"D\d+(?:\s*(?P<cat>[MWFHR]{1,2}))?(?:\s*(?P<num>\d))?(?:\s+LFH)?"
     r"|Promo(?:\s+[A-Za-z]{1,3})?"
+    r"|[UGB]\d{1,2}(?:\s+[A-Za-z]{2,3})?"
     r")(?P<tail>(?:\s+(?:\d|R))*)$"
 )
 
@@ -349,7 +351,7 @@ def main():
     clubs = build_clubs_index(manifest, DATA_DIR, config.get("club_aliases", {}))
     # Signale les noms que clean_team_name n'a pas su nettoyer (nouveau format Clubee ?)
     for c in clubs["clubs"]:
-        if re.search(r"\s(D\d|Promo\b|LFH\b)", c["name"]):
+        if re.search(r"\s(D\d|[UGB]\d{1,2}\b|Promo\b|LFH\b|Lg\b|BH\b)", c["name"]):
             print(f"::warning::Nom de club mal nettoyé : {c['name']!r} ({', '.join(t['div'] for t in c['teams'])})")
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Terminé -> data/manifest.json, data/clubs.json ({len(clubs['clubs'])} clubs)")
