@@ -16,14 +16,36 @@
       ]
     },
     { 
-      "key": "lfh", 
-      "label": "LFH",
+      "key": "lfh-seniors",
+      "label": "LFH Seniors",
       "site": "handballbelgium",
       "divisions": [
         { "key": "lfhh", "label": "LFH Hommes", "league_id": 18692, "season_id": 220, "qual_zone": 4 },
         { "key": "lfhf", "label": "LFH Femmes", "league_id": 18693, "season_id": 220, "qual_zone": 4 },
         { "key": "pl", "label": "Promotion Liège", "league_id": 18698, "season_id": 220, "qual_zone": 4 },
         { "key": "pbh", "label": "Promotion Brabant-Hainaut", "league_id": 19342, "season_id": 220, "qual_zone": 4 }
+      ]
+    },
+    {
+      "key": "lfh-jeunes",
+      "label": "LFH Jeunes",
+      "site": "handballbelgium",
+      "divisions": [
+        { "key": "lfhu18h", "label": "LFH U18 Garçons", "league_id": 18694, "season_id": 220, "qual_zone": 4 },
+        { "key": "lfhu18f", "label": "LFH U18 Filles", "league_id": 18695, "season_id": 220, "qual_zone": 4 },
+
+        { "key": "liegeu16h", "label": "Liège U16 Garçons", "league_id": 18739, "season_id": 220, "qual_zone": 4 },
+        { "key": "lfhu16f", "label": "LFH U16 Filles", "league_id": 18696, "season_id": 220, "qual_zone": 4 },
+        { "key": "brabantu16", "label": "Brabant U16", "league_id": 18744, "season_id": 220, "qual_zone": 4 },
+
+        { "key": "liegeu14h", "label": "Liège U14 Garçons", "league_id": 18740, "season_id": 220, "qual_zone": 4 },
+        { "key": "lfhu14f", "label": "LFH U14 Filles", "league_id": 18697, "season_id": 220, "qual_zone": 4 },
+        { "key": "brabantu14", "label": "Brabant U14", "league_id": 18745, "season_id": 220, "qual_zone": 4 },
+
+        { "key": "brabantu12", "label": "Brabant U12", "league_id": 18746, "season_id": 220, "qual_zone": 4 },
+        { "key": "liegeu12", "label": "Liège U12", "league_id": 18741, "season_id": 220, "qual_zone": 4 },
+
+        { "key": "liegeu10", "label": "Liège U10", "league_id": 18742, "season_id": 220, "qual_zone": 4 }
       ]
     }
   ]
