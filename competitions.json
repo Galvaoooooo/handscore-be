@@ -2,6 +2,7 @@
   "_comment": "Pour ajouter une division : trouve son URL sur clubee.com (ex: .../leagues/18702/seasons/220), copie league_id et season_id depuis l'URL, et ajoute une ligne ci-dessous. qual_zone = nombre d'équipes en tête à surligner dans le classement (mets 0 pour ne rien surligner).",
   "_club_aliases_comment": "Si un même club apparaît sous deux noms différents selon les divisions, ajoute ici \"nom à remplacer\": \"nom du club\" pour qu'il n'apparaisse qu'une fois dans la liste des clubs.",
   "club_aliases": {},
+  "_standings_comment": "Ajoute \"standings\": false à une division sans classement officiel (ex. U12 et moins) : seuls les matchs sont récupérés.",
   "competitions": [
     {
       "key": "urbh",
@@ -42,10 +43,10 @@
         { "key": "lfhu14f", "label": "LFH U14 Filles", "league_id": 18697, "season_id": 220, "qual_zone": 4 },
         { "key": "brabantu14", "label": "Brabant U14", "league_id": 18745, "season_id": 220, "qual_zone": 4 },
 
-        { "key": "brabantu12", "label": "Brabant U12", "league_id": 18746, "season_id": 220, "qual_zone": 4 },
-        { "key": "liegeu12", "label": "Liège U12", "league_id": 18741, "season_id": 220, "qual_zone": 4 },
+        { "key": "brabantu12", "label": "Brabant U12", "league_id": 18746, "season_id": 220, "standings": false },
+        { "key": "liegeu12", "label": "Liège U12", "league_id": 18741, "season_id": 220, "standings": false },
 
-        { "key": "liegeu10", "label": "Liège U10", "league_id": 18742, "season_id": 220, "qual_zone": 4 }
+        { "key": "liegeu10", "label": "Liège U10", "league_id": 18742, "season_id": 220, "standings": false }
       ]
     }
   ]

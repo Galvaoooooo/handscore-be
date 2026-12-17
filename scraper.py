@@ -207,7 +207,7 @@ def parse_matches(soup: BeautifulSoup) -> list[Match]:
     return matches
 
 
-def scrape_division(site: str, league_id: int, season_id: int) -> tuple[list[Match], list[dict]]:
+def scrape_division(site: str, league_id: int, season_id: int, with_standings: bool = True) -> tuple[list[Match], list[dict]]:
     base = f"https://www.clubee.com/{site}"
 
     # --- résultats + calendrier (une seule page pour toute la saison) ---
@@ -215,6 +215,10 @@ def scrape_division(site: str, league_id: int, season_id: int) -> tuple[list[Mat
     unique_matches = parse_matches(get_soup(results_url))
 
     # --- classement ---
+    if not with_standings:
+        # Catégories sans classement officiel (ex. U12 et moins) : on n'a que les matchs.
+        return unique_matches, []
+
     standings_url = f"{base}/standings-371073v4/leagues/{league_id}/seasons/{season_id}"
     soup2 = get_soup(standings_url)
     table = soup2.find("table")
@@ -234,8 +238,8 @@ def scrape_division(site: str, league_id: int, season_id: int) -> tuple[list[Mat
     return unique_matches, standings
 
 
-def build_division(site: str, league_id: int, season_id: int) -> dict:
-    matches, standings = scrape_division(site, league_id, season_id)
+def build_division(site: str, league_id: int, season_id: int, with_standings: bool = True) -> dict:
+    matches, standings = scrape_division(site, league_id, season_id, with_standings)
 
     all_names = [s["club"] for s in standings] + [x for m in matches for x in (m.home, m.away)]
     renamed = drop_lonely_team_one(list(dict.fromkeys(all_names)))
@@ -320,13 +324,15 @@ def main():
             print(f"Scraping {comp['label']} / {div['label']}...")
             out = DATA_DIR / f"{div['key']}.json"
             try:
-                data = build_division(comp["site"], div["league_id"], div["season_id"])
+                with_standings = div.get("standings", True)
+                data = build_division(comp["site"], div["league_id"], div["season_id"], with_standings)
                 n_matches = sum(len(g) for g in data["gamedays"])
-                if n_matches == 0 or not data["standings"]:
+                if n_matches == 0 or (with_standings and not data["standings"]):
                     # On garde l'ancien fichier plutôt que de publier une division vide.
                     raise ValueError(f"{n_matches} matchs et {len(data['standings'])} lignes de classement trouvés")
                 data["label"] = div["label"]
-                data["qual_zone"] = div.get("qual_zone", 0)
+                data["qual_zone"] = div.get("qual_zone", 0) if with_standings else 0
+                data["has_standings"] = with_standings
                 data["updated_at"] = now
                 out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
                 print(f"  OK -> {out} ({n_matches} matchs)")
@@ -347,6 +353,7 @@ def main():
             print(f"::warning::Nom de club mal nettoyé : {c['name']!r} ({', '.join(t['div'] for t in c['teams'])})")
     (DATA_DIR / "clubs.json").write_text(json.dumps(clubs, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Terminé -> data/manifest.json, data/clubs.json ({len(clubs['clubs'])} clubs)")
+    print("Clubs : " + " | ".join(c["name"] for c in clubs["clubs"]))
     if failures:
         # Fait passer le workflow GitHub au rouge : tu reçois un e-mail au lieu d'un site vide.
         raise SystemExit(f"Divisions en échec : {', '.join(failures)}")

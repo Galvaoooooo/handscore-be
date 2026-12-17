@@ -361,6 +361,16 @@ function renderResults(){ renderPills(); renderMatches(); }
 
 function renderStandings(){
   const body = document.getElementById('standingsBody');
+  const table = document.querySelector('table.standings');
+  if (currentDivData.has_standings === false || !currentDivData.standings.length){
+    // Ex. U12 et moins : pas de classement officiel.
+    table.hidden = true;
+    body.innerHTML = '';
+    document.getElementById('standingsNote').textContent =
+      `${currentDivData.label} : pas de classement officiel dans cette catégorie, seulement les résultats des matchs.`;
+    return;
+  }
+  table.hidden = false;
   const qz = currentDivData.qual_zone || 0;
   const favs = favCodes(currentDivKey);
   body.innerHTML = currentDivData.standings.map(([code,mj,v,n,d,gs,ga,pts], i) => {
@@ -497,7 +507,7 @@ async function renderMyClub(){
       const showTeam = t.team !== club.name;   // "Kraainem (R)", "Eynatten-Raeren 2"
       const rank = sum.rank
         ? `<span class="tc-rank"><strong>${sum.rank.pos}<sup>e</sup></strong> / ${sum.rank.total} · ${sum.rank.pts} pts</span>`
-        : `<span class="tc-rank">hors classement</span>`;
+        : `<span class="tc-rank">${data.has_standings === false ? 'pas de classement' : 'hors classement'}</span>`;
       return `<button class="team-card" data-div="${esc(t.div)}" data-gd="${sum.next ? sum.next.gi : (sum.last ? sum.last.gi : '')}">
         <div class="tc-top"><span class="tc-div">${esc(t.label)}${showTeam ? ` · <b>${esc(t.team)}</b>` : ''}</span>${rank}</div>
         ${lastLine(data, t.code, sum.last)}

@@ -132,3 +132,18 @@ def test_build_clubs_index(tmp_path):
     kraainem = clubs[1]["teams"]
     assert [(t["div"], t["code"], t["team"]) for t in kraainem] == [
         ("d1h", "KRA", "Kraainem"), ("pbh", "KRAR", "Kraainem (R)")]
+
+
+def test_division_sans_classement(monkeypatch):
+    calls = []
+    match = scraper.Match(1, 1, "Visé BM", "Herstal", "01.01.2027", "10:00", 12, 8, "FT")
+
+    def fake_scrape(site, league_id, season_id, with_standings=True):
+        calls.append(with_standings)
+        return [match], []
+
+    monkeypatch.setattr(scraper, "scrape_division", fake_scrape)
+    data = scraper.build_division("site", 1, 1, with_standings=False)
+
+    assert calls == [False]
+    assert data["standings"] == [] and len(data["teams"]) == 2
